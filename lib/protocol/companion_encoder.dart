@@ -199,10 +199,15 @@ class CompanionEncoder {
     payload.addByte(contact.type);
     // byte 33: flags
     payload.addByte(contact.flags);
-    // byte 34: pathLen
-    payload.addByte(contact.pathLen);
-    // bytes 35-98: path (64 bytes, zeros for manually added contacts)
-    payload.add(Uint8List(64));
+    // byte 34: pathLen (unknown path if hops are set without path bytes)
+    final op = contact.outPath;
+    final pathLen =
+        op == null && (contact.pathLen & 0x3F) != 0 ? 0xFF : contact.pathLen;
+    payload.addByte(pathLen);
+    // bytes 35-98: path (64 bytes, zeros for manually added or unknown-path contacts)
+    final pathBuf = Uint8List(64);
+    if (op != null) pathBuf.setRange(0, op.length < 64 ? op.length : 64, op);
+    payload.add(pathBuf);
     // bytes 99-130: name (UTF-8, null-padded to 32 bytes)
     final nameBytes = utf8.encode(contact.name);
     final nameBuf = Uint8List(32);

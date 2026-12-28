@@ -237,6 +237,7 @@ class CompanionDecoder {
         latitude: lat,
         longitude: lon,
         lastModified: lastMod,
+        outPath: data.length >= 99 ? Uint8List.fromList(data.sublist(35, 99)) : null,
       ),
     );
   }

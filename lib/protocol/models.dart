@@ -75,6 +75,10 @@ class Contact extends Equatable {
     longitude: (json['longitude'] as num?)?.toDouble(),
     lastModified: json['lastModified'] as int?,
     customName: _sanOpt(json['customName'] as String?),
+    outPath:
+        json['outPath'] is String
+            ? base64Decode(json['outPath'] as String)
+            : null,
   );
   const Contact({
     required this.publicKey,
@@ -87,6 +91,7 @@ class Contact extends Equatable {
     this.longitude,
     this.lastModified,
     this.customName,
+    this.outPath,
   });
 
   final Uint8List publicKey; // 32 bytes Ed25519
@@ -101,6 +106,9 @@ class Contact extends Equatable {
 
   /// User-defined alias; if set, takes precedence over [name] in the UI.
   final String? customName;
+
+  /// Raw 64-byte `out_path` from RESP_CONTACT, preserved on re-upload.
+  final Uint8List? outPath;
 
   /// Name to show in the UI: [customName] if set, [name] if non-empty, else [shortId].
   String get displayName {
@@ -123,6 +131,7 @@ class Contact extends Equatable {
     longitude: longitude,
     lastModified: lastModified,
     customName: value,
+    outPath: outPath,
   );
 
   /// Human-readable hex of the first 4 bytes of the public key.
@@ -204,6 +213,7 @@ class Contact extends Equatable {
       longitude: longitude,
       lastModified: lastModified,
       customName: customName,
+      outPath: outPath,
     );
   }
 
@@ -245,6 +255,7 @@ class Contact extends Equatable {
       longitude: longitude,
       lastModified: lastModified,
       customName: customName,
+      outPath: outPath,
     );
   }
 
@@ -267,6 +278,7 @@ class Contact extends Equatable {
     'longitude': longitude,
     'lastModified': lastModified,
     'customName': customName,
+    if (outPath != null) 'outPath': base64Encode(outPath!),
   };
 }
 
