@@ -5445,6 +5445,162 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Exporta contactos, mensagens e dados de mapa'**
   String get appsDataExportSubtitle;
+
+  /// No description provided for @radioSettingsPathHashMode3.
+  ///
+  /// In pt, this message translates to:
+  /// **'3 bytes'**
+  String get radioSettingsPathHashMode3;
+
+  /// No description provided for @regionsInvalidName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome inválido (use A-Z, a-z, 0-9, \"-\", \"_\", máx. 30; sem \$ nem *)'**
+  String get regionsInvalidName;
+
+  /// No description provided for @regionsAlreadyAdded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Região já na lista'**
+  String get regionsAlreadyAdded;
+
+  /// No description provided for @regionsPtPresets.
+  ///
+  /// In pt, this message translates to:
+  /// **'Predefinições PT'**
+  String get regionsPtPresets;
+
+  /// No description provided for @regionsPresetsAdded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionadas {count} predefinições PT'**
+  String regionsPresetsAdded(int count);
+
+  /// No description provided for @regionsPresetsAlreadyLoaded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas as predefinições PT já carregadas'**
+  String get regionsPresetsAlreadyLoaded;
+
+  /// No description provided for @regionsAppDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Região predefinida da app'**
+  String get regionsAppDefault;
+
+  /// No description provided for @regionsNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma'**
+  String get regionsNone;
+
+  /// No description provided for @regionsNoRegionUnscoped.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem região (unscoped)'**
+  String get regionsNoRegionUnscoped;
+
+  /// No description provided for @regionsTooltip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Região'**
+  String get regionsTooltip;
+
+  /// No description provided for @regionsClearOverride.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar escolha (usar predefinição)'**
+  String get regionsClearOverride;
+
+  /// No description provided for @regionsClearUsesRadioDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar (usa rádio: {name})'**
+  String regionsClearUsesRadioDefault(String name);
+
+  /// No description provided for @regionsSourceDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} (predefinição)'**
+  String regionsSourceDefault(String name);
+
+  /// No description provided for @regionsSourceRadioDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} (rádio)'**
+  String regionsSourceRadioDefault(String name);
+
+  /// No description provided for @regionsLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Região'**
+  String get regionsLabel;
+
+  /// No description provided for @regionsRepeaterTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Regiões (fw 1.12+)'**
+  String get regionsRepeaterTitle;
+
+  /// No description provided for @regionsLoad.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carregar regiões'**
+  String get regionsLoad;
+
+  /// No description provided for @regionsHome.
+  ///
+  /// In pt, this message translates to:
+  /// **'Casa'**
+  String get regionsHome;
+
+  /// No description provided for @regionsDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Predefinição'**
+  String get regionsDefault;
+
+  /// No description provided for @regionsFloodOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Flood ON'**
+  String get regionsFloodOn;
+
+  /// No description provided for @regionsFloodOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Flood OFF'**
+  String get regionsFloodOff;
+
+  /// No description provided for @regionsSetHome.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir casa'**
+  String get regionsSetHome;
+
+  /// No description provided for @regionsSetDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir predefinição'**
+  String get regionsSetDefault;
+
+  /// No description provided for @regionsRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover'**
+  String get regionsRemove;
+
+  /// No description provided for @regionsAddHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar região (ex: pt-lisboa)'**
+  String get regionsAddHint;
+
+  /// No description provided for @regionsClearDefaultScope.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar scope predefinido'**
+  String get regionsClearDefaultScope;
 }
 
 class _AppLocalizationsDelegate

@@ -80,7 +80,11 @@ class ConnectionNotifier extends StateNotifier<TransportState> {
 
   List<String> _normalizeRegions(Iterable<String> regions) {
     final out =
-        regions.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList()
+        regions
+            .map(normalizeRegion)
+            .where(isValidRegionName)
+            .toSet()
+            .toList()
           ..sort();
     return out;
   }
@@ -129,7 +133,11 @@ class ConnectionNotifier extends StateNotifier<TransportState> {
     final service = _ref.read(radioServiceProvider);
     if (service == null) return false;
     final ok = await service.setDefaultFloodScope(scopeName);
-    if (!ok) return false;
+    if (!ok) {
+      // Radio may have applied the write despite timeout/error; re-sync state.
+      await refreshDefaultFloodScope().catchError((_) {});
+      return false;
+    }
     await _setDefaultFloodScopeName(scopeName);
     final trimmed = scopeName?.trim();
     if (trimmed != null && trimmed.isNotEmpty) {
@@ -807,6 +815,30 @@ class ConnectionNotifier extends StateNotifier<TransportState> {
   }
 
   void _setupListeners(RadioService service) {
+    service.scopeResolver = (channelIndex) {
+      final pk = _ref.read(selfInfoProvider)?.publicKey;
+      if (pk == null) return null;
+      final fw = _ref.read(deviceInfoProvider)?.firmwareVersion ?? 0;
+      if (fw < 8) return null;
+      final secret =
+          service.channels
+              .where((c) => c.index == channelIndex)
+              .firstOrNull
+              ?.secret ??
+          _ref
+              .read(channelsProvider)
+              .where((c) => c.index == channelIndex)
+              .firstOrNull
+              ?.secret;
+      return _ref
+          .read(regionProvider.notifier)
+          .keyFor(
+            radioId(pk),
+            channelIndex,
+            firmwareVersion: fw,
+            secret: secret,
+          );
+    };
     _responseSub?.cancel();
     _responseSub = service.responses.listen((response) {
       switch (response) {
@@ -955,11 +987,14 @@ class ConnectionNotifier extends StateNotifier<TransportState> {
           // The 0x88 frame always arrives before the ChannelMessageResponse.
           ChatMessage finalMessage = message;
           if (!message.isOutgoing && message.channelIndex != null) {
-            final pendingHash = _ref
+            final pending = _ref
                 .read(messagesProvider.notifier)
-                .consumeIncomingHash(message.channelIndex!);
-            if (pendingHash != null) {
-              finalMessage = message.copyWith(packetHashHex: pendingHash);
+                .consumeIncomingMeta(message.channelIndex!);
+            if (pending != null) {
+              finalMessage = message.copyWith(
+                packetHashHex: pending.hashHex,
+                region: pending.region,
+              );
             }
           }
           // Discard messages from blocked senders before touching state or
@@ -1386,9 +1421,16 @@ class ConnectionNotifier extends StateNotifier<TransportState> {
         .read(messagesProvider.notifier)
         .incrementHeardByHash(matchedChannelIdx, hashHex, count);
     if (!matchedOutgoing) {
+      final candidates = _ref
+          .read(regionProvider.notifier)
+          .candidates(
+            _ref.read(knownRegionsProvider),
+            radioDefault: _ref.read(defaultFloodScopeNameProvider),
+          );
+      final region = inferRegion(pkt, candidates);
       _ref
           .read(messagesProvider.notifier)
-          .queueIncomingHash(matchedChannelIdx, hashHex);
+          .queueIncomingHash(matchedChannelIdx, hashHex, region: region);
     }
   }
 
@@ -1430,6 +1472,7 @@ class ConnectionNotifier extends StateNotifier<TransportState> {
   /// so incoming messages are never missed.
   Future<void> _fetchInitialData(RadioService service) async {
     final log = Logger(printer: SimplePrinter(printTime: false));
+    await _ref.read(regionProvider.notifier).ensureLoaded();
 
     // 0. Wait for SelfInfo — the radio sends it automatically after APP_START.
     //    Rather than a fixed 300 ms delay, we watch for the response and

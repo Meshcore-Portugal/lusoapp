@@ -407,6 +407,16 @@ class CompanionEncoder {
     return _frame(cmdSendAnonReq, payload.toBytes());
   }
 
+  /// SET_FLOOD_SCOPE_KEY (0x36) — set temporary active flood scope key.
+  /// `null` clears to radio default ([cmd, 0]); empty forces unscoped on
+  /// fw v12+ ([cmd, 1]); 16-byte key sets the scope ([cmd, 0, ...key]).
+  static Uint8List setFloodScopeKey(Uint8List? key) {
+    if (key == null) return _frame(cmdSetFloodScopeKey, Uint8List.fromList([0]));
+    if (key.isEmpty) return _frame(cmdSetFloodScopeKey, Uint8List.fromList([1]));
+    if (key.length != 16) throw ArgumentError('Scope key must be 16 bytes');
+    return _frame(cmdSetFloodScopeKey, Uint8List.fromList([0, ...key]));
+  }
+
   /// GET_DEFAULT_FLOOD_SCOPE — read persisted default flood scope (fw v11+).
   static Uint8List getDefaultFloodScope() => _frame(cmdGetDefaultFloodScope);
 

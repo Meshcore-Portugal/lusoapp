@@ -997,5 +997,59 @@
   "dataExportNoGps": "Sin contactos con coordenadas GPS",
   "dataExportFailed": "Error al exportar",
   "appsDataExportTitle": "Exportar Datos",
-  "appsDataExportSubtitle": "Exporta contactos, mensajes y datos de mapa"
+  "appsDataExportSubtitle": "Exporta contactos, mensajes y datos de mapa",
+  "radioSettingsPathHashMode3": "3 bytes",
+  "regionsInvalidName": "Nombre inválido (usa A-Z, a-z, 0-9, \"-\", \"_\", máx. 30; sin $ ni *)",
+  "regionsAlreadyAdded": "La región ya está en la lista",
+  "regionsPtPresets": "Preajustes PT",
+  "regionsPresetsAdded": "Añadidos {count} preajustes PT",
+  "@regionsPresetsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "regionsPresetsAlreadyLoaded": "Todos los preajustes PT ya están cargados",
+  "regionsAppDefault": "Región predeterminada de la app",
+  "regionsNone": "Ninguna",
+  "regionsNoRegionUnscoped": "Sin región (unscoped)",
+  "regionsTooltip": "Región",
+  "regionsClearOverride": "Quitar opción (usar predeterminada)",
+  "regionsClearUsesRadioDefault": "Quitar (usa radio: {name})",
+  "@regionsClearUsesRadioDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "regionsSourceDefault": "{name} (predeterminada)",
+  "@regionsSourceDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "regionsSourceRadioDefault": "{name} (radio)",
+  "@regionsSourceRadioDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "regionsLabel": "Región",
+  "regionsRepeaterTitle": "Regiones (fw 1.12+)",
+  "regionsLoad": "Cargar regiones",
+  "regionsHome": "Casa",
+  "regionsDefault": "Predeterminada",
+  "regionsFloodOn": "Flood ON",
+  "regionsFloodOff": "Flood OFF",
+  "regionsSetHome": "Fijar casa",
+  "regionsSetDefault": "Fijar predeterminada",
+  "regionsRemove": "Eliminar",
+  "regionsAddHint": "Añadir región (ej: pt-lisboa)",
+  "regionsClearDefaultScope": "Limpiar scope predeterminado"
 }

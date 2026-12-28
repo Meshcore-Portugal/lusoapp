@@ -1054,5 +1054,59 @@
   "dataExportNoGps": "No contacts with GPS coordinates",
   "dataExportFailed": "Export failed",
   "appsDataExportTitle": "Data Export",
-  "appsDataExportSubtitle": "Export contacts, messages & map data"
+  "appsDataExportSubtitle": "Export contacts, messages & map data",
+  "radioSettingsPathHashMode3": "3 bytes",
+  "regionsInvalidName": "Invalid name (use A-Z, a-z, 0-9, \"-\", \"_\", max 30; no $ or *)",
+  "regionsAlreadyAdded": "Region already in list",
+  "regionsPtPresets": "PT presets",
+  "regionsPresetsAdded": "Added {count} PT presets",
+  "@regionsPresetsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "regionsPresetsAlreadyLoaded": "All PT presets already loaded",
+  "regionsAppDefault": "App default region",
+  "regionsNone": "None",
+  "regionsNoRegionUnscoped": "No region (unscoped)",
+  "regionsTooltip": "Region",
+  "regionsClearOverride": "Clear override (use default)",
+  "regionsClearUsesRadioDefault": "Clear (uses radio default: {name})",
+  "@regionsClearUsesRadioDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "regionsSourceDefault": "{name} (default)",
+  "@regionsSourceDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "regionsSourceRadioDefault": "{name} (radio default)",
+  "@regionsSourceRadioDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "regionsLabel": "Region",
+  "regionsRepeaterTitle": "Regions (fw 1.12+)",
+  "regionsLoad": "Load regions",
+  "regionsHome": "Home",
+  "regionsDefault": "Default",
+  "regionsFloodOn": "Flood ON",
+  "regionsFloodOff": "Flood OFF",
+  "regionsSetHome": "Set home",
+  "regionsSetDefault": "Set default",
+  "regionsRemove": "Remove",
+  "regionsAddHint": "Add region (e.g. pt-lisboa)",
+  "regionsClearDefaultScope": "Clear default scope"
 }

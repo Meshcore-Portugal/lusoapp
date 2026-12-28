@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../l10n/l10n.dart';
 import '../../protocol/protocol.dart';
 import '../../providers/radio_providers.dart';
+import '../../providers/region_provider.dart';
 import '../../services/storage_service.dart';
 import 'discover_contacts_screen.dart';
 
@@ -488,6 +489,59 @@ class _RegionScopeCardState extends ConsumerState<_RegionScopeCard> {
   final _newRegionController = TextEditingController();
   bool _savingDefault = false;
   bool _discovering = false;
+  String? _status;
+
+  Future<void> _saveKnown(List<String> names) async {
+    final sorted = names.toSet().toList()..sort();
+    ref.read(knownRegionsProvider.notifier).state = sorted;
+    final currentId = ref.read(currentRadioIdProvider);
+    if (currentId != null) {
+      await StorageService.instance.saveKnownRegionsForRadio(currentId, sorted);
+    }
+  }
+
+  Future<void> _addKnownRegion() async {
+    final l10n = context.l10n;
+    final raw = _newRegionController.text;
+    if (!isValidRegionName(raw)) {
+      setState(() => _status = l10n.regionsInvalidName);
+      return;
+    }
+    final normalized = normalizeRegion(raw);
+    final known = ref.read(knownRegionsProvider);
+    if (known.contains(normalized)) {
+      setState(() => _status = l10n.regionsAlreadyAdded);
+      return;
+    }
+    await _saveKnown([...known, normalized]);
+    _newRegionController.clear();
+    if (mounted) setState(() => _status = null);
+  }
+
+  Future<void> _loadPtPresets() async {
+    final l10n = context.l10n;
+    final known = ref.read(knownRegionsProvider);
+    final next = {...known};
+    var added = 0;
+    for (final preset in ptRegionPresets) {
+      if (next.add(preset)) added++;
+    }
+    if (added > 0) await _saveKnown(next.toList());
+    if (!mounted) return;
+    setState(() {
+      _status =
+          added > 0
+              ? l10n.regionsPresetsAdded(added)
+              : l10n.regionsPresetsAlreadyLoaded;
+    });
+  }
+
+  void _setAppDefault(String? v) {
+    final pk = ref.read(selfInfoProvider)?.publicKey;
+    if (pk == null) return;
+    final val = (v == null || v == '\u0000') ? null : v;
+    ref.read(regionProvider.notifier).setAppDefault(radioId(pk), val);
+  }
 
   @override
   void dispose() {
@@ -546,10 +600,23 @@ class _RegionScopeCardState extends ConsumerState<_RegionScopeCard> {
             .watch(contactsProvider)
             .where((c) => c.type == advTypeRepeater)
             .length;
-    final supported = (deviceInfo?.firmwareVersion ?? 0) >= 11;
+    final fw = deviceInfo?.firmwareVersion ?? 0;
+    final radioSupported = fw >= 11;
+    final appSupported = fw >= 8;
+    final pk = ref.watch(selfInfoProvider.select((s) => s?.publicKey));
+    final appDef =
+        pk == null ? null : ref.watch(regionProvider).appDefaults[radioId(pk)];
 
-    final options = <String?>[null, ...knownRegions];
-    final selected = options.contains(defaultScope) ? defaultScope : null;
+    final options = <String?>[
+      null,
+      ...knownRegions,
+      if (defaultScope != null &&
+          defaultScope.isNotEmpty &&
+          !knownRegions.contains(defaultScope))
+        defaultScope,
+    ];
+    final selected =
+        (defaultScope == null || defaultScope.isEmpty) ? null : defaultScope;
 
     return Card(
       child: Padding(
@@ -577,7 +644,7 @@ class _RegionScopeCardState extends ConsumerState<_RegionScopeCard> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            if (!supported) ...[
+            if (!radioSupported) ...[
               const SizedBox(height: 8),
               Text(
                 l10n.radioSettingsRegionScopeUnsupported,
@@ -588,9 +655,7 @@ class _RegionScopeCardState extends ConsumerState<_RegionScopeCard> {
             ],
             const Divider(height: 24),
             DropdownButtonFormField<String?>(
-              key: ValueKey(
-                'scope_${selected ?? "all"}_${knownRegions.length}',
-              ),
+              key: ValueKey('scope_${selected ?? "all"}_${options.length}'),
               initialValue: selected,
               // isExpanded lets the selected label take the full field width and
               // ellipsize; without it long translations (e.g. pt "Todas as
@@ -609,55 +674,106 @@ class _RegionScopeCardState extends ConsumerState<_RegionScopeCard> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                ...knownRegions.map(
-                  (r) => DropdownMenuItem<String?>(
-                    value: r,
-                    child: Text(r, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ),
-                ),
+                ...options
+                    .skip(1)
+                    .map(
+                      (r) => DropdownMenuItem<String?>(
+                        value: r,
+                        child: Text(
+                          r!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
               ],
               onChanged:
-                  (!supported || _savingDefault)
+                  (!radioSupported || _savingDefault)
                       ? null
                       : (value) {
                         _saveDefault(value);
                       },
             ),
+            if (pk != null && appSupported) ...[
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                key: ValueKey(
+                  'app_scope_${appDef ?? "none"}_${knownRegions.length}',
+                ),
+                initialValue:
+                    appDef == null
+                        ? '\u0000'
+                        : (appDef.isEmpty && fw >= 12)
+                        ? ''
+                        : knownRegions.contains(appDef)
+                        ? appDef
+                        : '\u0000',
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l10n.regionsAppDefault,
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: '\u0000',
+                    child: Text(
+                      l10n.regionsNone,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (fw >= 12)
+                    DropdownMenuItem(
+                      value: '',
+                      child: Text(
+                        l10n.regionsNoRegionUnscoped,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  for (final r in knownRegions)
+                    DropdownMenuItem(
+                      value: r,
+                      child: Text(
+                        r,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _setAppDefault,
+              ),
+            ],
             const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _newRegionController,
-                    enabled: supported,
+                    enabled: appSupported,
                     decoration: InputDecoration(
                       labelText: l10n.radioSettingsRegionScopeAddKnownLabel,
                       border: const OutlineInputBorder(),
                     ),
+                    onSubmitted: appSupported ? (_) => _addKnownRegion() : null,
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  onPressed:
-                      supported
-                          ? () async {
-                            final v = _newRegionController.text.trim();
-                            if (v.isEmpty) return;
-                            final merged = [...knownRegions, v]..sort();
-                            ref.read(knownRegionsProvider.notifier).state =
-                                merged.toSet().toList()..sort();
-                            final radioId = ref.read(currentRadioIdProvider);
-                            if (radioId != null) {
-                              await StorageService.instance
-                                  .saveKnownRegionsForRadio(radioId, merged);
-                            }
-                            _newRegionController.clear();
-                          }
-                          : null,
+                  onPressed: appSupported ? _addKnownRegion : null,
                   icon: const Icon(Icons.add),
                 ),
               ],
             ),
+            if (_status != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                _status!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -667,20 +783,21 @@ class _RegionScopeCardState extends ConsumerState<_RegionScopeCard> {
                   InputChip(
                     label: Text(region),
                     onDeleted:
-                        supported
+                        appSupported
                             ? () async {
                               final next =
                                   knownRegions
                                       .where((r) => r != region)
                                       .toList();
-                              ref.read(knownRegionsProvider.notifier).state =
-                                  next;
-                              final radioId = ref.read(currentRadioIdProvider);
-                              if (radioId != null) {
-                                await StorageService.instance
-                                    .saveKnownRegionsForRadio(radioId, next);
+                              await _saveKnown(next);
+                              final currentPk =
+                                  ref.read(selfInfoProvider)?.publicKey;
+                              if (currentPk != null) {
+                                ref
+                                    .read(regionProvider.notifier)
+                                    .clearValue(radioId(currentPk), region);
                               }
-                              if (defaultScope == region) {
+                              if (defaultScope == region && radioSupported) {
                                 await _saveDefault(null);
                               }
                             }
@@ -689,24 +806,35 @@ class _RegionScopeCardState extends ConsumerState<_RegionScopeCard> {
               ],
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed:
-                  (!supported || _discovering || repeaterCount == 0)
-                      ? null
-                      : _discover,
-              icon:
-                  _discovering
-                      ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                      : const Icon(Icons.travel_explore),
-              label: Text(
-                repeaterCount == 0
-                    ? l10n.radioSettingsRegionScopeNoRepeaters
-                    : l10n.radioSettingsRegionScopeDiscoverButton,
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: appSupported ? _loadPtPresets : null,
+                  icon: const Icon(Icons.flag_outlined, size: 16),
+                  label: Text(l10n.regionsPtPresets),
+                ),
+                OutlinedButton.icon(
+                  onPressed:
+                      (!radioSupported || _discovering || repeaterCount == 0)
+                          ? null
+                          : _discover,
+                  icon:
+                      _discovering
+                          ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                          : const Icon(Icons.travel_explore),
+                  label: Text(
+                    repeaterCount == 0
+                        ? l10n.radioSettingsRegionScopeNoRepeaters
+                        : l10n.radioSettingsRegionScopeDiscoverButton,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -849,6 +977,10 @@ class _ExperimentalCardState extends ConsumerState<_ExperimentalCard> {
                   ButtonSegment(
                     value: 1,
                     label: Text(l10n.radioSettingsPathHashMode2),
+                  ),
+                  ButtonSegment(
+                    value: 2,
+                    label: Text(l10n.radioSettingsPathHashMode3),
                   ),
                 ],
                 selected: {mode},

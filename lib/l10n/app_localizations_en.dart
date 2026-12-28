@@ -2881,4 +2881,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appsDataExportSubtitle => 'Export contacts, messages & map data';
+
+  @override
+  String get radioSettingsPathHashMode3 => '3 bytes';
+
+  @override
+  String get regionsInvalidName =>
+      'Invalid name (use A-Z, a-z, 0-9, \"-\", \"_\", max 30; no \$ or *)';
+
+  @override
+  String get regionsAlreadyAdded => 'Region already in list';
+
+  @override
+  String get regionsPtPresets => 'PT presets';
+
+  @override
+  String regionsPresetsAdded(int count) {
+    return 'Added $count PT presets';
+  }
+
+  @override
+  String get regionsPresetsAlreadyLoaded => 'All PT presets already loaded';
+
+  @override
+  String get regionsAppDefault => 'App default region';
+
+  @override
+  String get regionsNone => 'None';
+
+  @override
+  String get regionsNoRegionUnscoped => 'No region (unscoped)';
+
+  @override
+  String get regionsTooltip => 'Region';
+
+  @override
+  String get regionsClearOverride => 'Clear override (use default)';
+
+  @override
+  String regionsClearUsesRadioDefault(String name) {
+    return 'Clear (uses radio default: $name)';
+  }
+
+  @override
+  String regionsSourceDefault(String name) {
+    return '$name (default)';
+  }
+
+  @override
+  String regionsSourceRadioDefault(String name) {
+    return '$name (radio default)';
+  }
+
+  @override
+  String get regionsLabel => 'Region';
+
+  @override
+  String get regionsRepeaterTitle => 'Regions (fw 1.12+)';
+
+  @override
+  String get regionsLoad => 'Load regions';
+
+  @override
+  String get regionsHome => 'Home';
+
+  @override
+  String get regionsDefault => 'Default';
+
+  @override
+  String get regionsFloodOn => 'Flood ON';
+
+  @override
+  String get regionsFloodOff => 'Flood OFF';
+
+  @override
+  String get regionsSetHome => 'Set home';
+
+  @override
+  String get regionsSetDefault => 'Set default';
+
+  @override
+  String get regionsRemove => 'Remove';
+
+  @override
+  String get regionsAddHint => 'Add region (e.g. pt-lisboa)';
+
+  @override
+  String get regionsClearDefaultScope => 'Clear default scope';
 }

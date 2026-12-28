@@ -391,6 +391,7 @@ class _MessageBubble extends ConsumerWidget {
   static String _metaSuffix(BuildContext context, ChatMessage msg) {
     final l10n = context.l10n;
     final parts = <String>[];
+    if (msg.region != null && msg.region!.isNotEmpty) parts.add(msg.region!);
     if (msg.snr != null) parts.add('SNR ${msg.snr!.toStringAsFixed(1)} dB');
     if (msg.pathLen != null) {
       final hops = msg.pathLen == 0xFF ? -1 : msg.pathLen! & 0x3F;
@@ -449,11 +450,14 @@ class _MessageBubble extends ConsumerWidget {
                         ref
                             .read(messagesProvider.notifier)
                             .resetChannelResend(msg);
+                        final fw =
+                            ref.read(deviceInfoProvider)?.firmwareVersion ?? 0;
                         final service = ref.read(radioServiceProvider);
                         service?.sendChannelMessage(
                           msg.channelIndex!,
                           msg.text,
                           timestamp: msg.timestamp,
+                          scopeOverride: scopeOverrideForRegion(msg.region, fw),
                         );
                       },
                     ),
@@ -639,6 +643,13 @@ class _MessageBubble extends ConsumerWidget {
                     value: timeStr,
                     theme: theme,
                   ),
+                  if (msg.region != null && msg.region!.isNotEmpty)
+                    _DetailRow(
+                      icon: Icons.public,
+                      label: l10n.regionsLabel,
+                      value: msg.region!,
+                      theme: theme,
+                    ),
                   if (hops != null)
                     _DetailRow(
                       icon: Icons.route,

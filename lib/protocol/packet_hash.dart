@@ -42,8 +42,10 @@ const int _routeMask = 0x03;
 const int _typeShift = 2;
 const int _typeMask = 0x0F;
 
-const int _routeTransportFlood = 0x00;
-const int _routeTransportDirect = 0x03;
+const int routeTransportFlood = 0x00;
+const int routeFlood = 0x01;
+const int routeDirect = 0x02;
+const int routeTransportDirect = 0x03;
 
 /// Max hash size matching the firmware constant MAX_HASH_SIZE.
 const int maxHashSize = 8;
@@ -64,6 +66,7 @@ class RawMeshPacket {
     required this.pathBytes,
     required this.payload,
     required this.packetHash,
+    this.transportCode0,
   });
 
   final int header;
@@ -87,6 +90,9 @@ class RawMeshPacket {
 
   /// 8-byte SHA-256 packet hash (same as firmware `calculatePacketHash`).
   final Uint8List packetHash;
+
+  /// First uint16 LE transport code for `routeTransportFlood` / `routeTransportDirect`.
+  final int? transportCode0;
 
   /// First byte of payload for GRP_TXT/GRP_DATA — the 1-byte channel hash.
   int? get channelHashByte =>
@@ -155,10 +161,12 @@ RawMeshPacket? parseRawPacket(Uint8List raw) {
   final payloadType = (header >> _typeShift) & _typeMask;
 
   final hasTransport =
-      routeType == _routeTransportFlood || routeType == _routeTransportDirect;
+      routeType == routeTransportFlood || routeType == routeTransportDirect;
 
+  int? transportCode0;
   if (hasTransport) {
     if (i + 4 > raw.length) return null;
+    transportCode0 = raw[i] | (raw[i + 1] << 8);
     i += 4; // skip 2 × uint16 transport codes
   }
 
@@ -186,6 +194,7 @@ RawMeshPacket? parseRawPacket(Uint8List raw) {
     pathBytes: pathBytes,
     payload: payload,
     packetHash: packetHash,
+    transportCode0: transportCode0,
   );
 }
 

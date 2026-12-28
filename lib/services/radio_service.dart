@@ -33,6 +33,21 @@ class RadioService {
   /// Stream of parsed responses from the radio.
   Stream<CompanionResponse> get responses => _responseController.stream;
 
+  /// Optional resolver returning the 16-byte flood scope key for a channel
+  /// (`null` = leave radio default, empty = clear/unscoped for fw v12+).
+  Uint8List? Function(int channelIndex)? scopeResolver;
+
+  // Serializes all TX frames with [setFloodScopeKey -> send -> clear] so no
+  // other command (private msg, advert, admin cmd, etc.) can interleave and
+  // inherit a temporary channel flood scope.
+  Future<void> _floodLock = Future.value();
+
+  Future<T> _withFloodLock<T>(Future<T> Function() action) {
+    final run = _floodLock.then((_) => action());
+    _floodLock = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
   /// Emits when the transport connection is lost unexpectedly.
   Stream<void> get connectionLost => _transport.connectionLost;
 
@@ -93,19 +108,42 @@ class RadioService {
     );
   }
 
+  /// Send a channel message.
+  ///
+  /// When [scopeOverride] is provided (non-empty = region key, empty = force
+  /// unscoped on fw v12+), it takes precedence over [scopeResolver].
+  /// Wait for `setFloodScopeKey` -> send -> clear inside [_floodLock]
+  /// so concurrent sends cannot stomp on each other's active scope.
   Future<void> sendChannelMessage(
     int channelIndex,
     String text, {
     int? timestamp,
-  }) async {
-    await _send(
-      CompanionEncoder.sendChannelMessage(
-        channelIndex,
-        text,
-        timestamp: timestamp,
-      ),
-    );
-  }
+    Uint8List? scopeOverride,
+  }) => _withFloodLock(() async {
+    final scopeKey = scopeOverride ?? scopeResolver?.call(channelIndex);
+    if (scopeKey != null) {
+      await _sendUnlocked(CompanionEncoder.setFloodScopeKey(scopeKey));
+      try {
+        await _sendUnlocked(
+          CompanionEncoder.sendChannelMessage(
+            channelIndex,
+            text,
+            timestamp: timestamp,
+          ),
+        );
+      } finally {
+        await _sendUnlocked(CompanionEncoder.setFloodScopeKey(null));
+      }
+    } else {
+      await _sendUnlocked(
+        CompanionEncoder.sendChannelMessage(
+          channelIndex,
+          text,
+          timestamp: timestamp,
+        ),
+      );
+    }
+  });
 
   Future<void> syncNextMessage() async {
     await _send(CompanionEncoder.syncNext());
@@ -234,7 +272,7 @@ class RadioService {
   /// Pass null/empty [regionName] to clear the persisted default scope.
   Future<bool> setDefaultFloodScope(
     String? regionName, {
-    Duration timeout = const Duration(seconds: 4),
+    Duration timeout = const Duration(seconds: 8),
   }) async {
     final trimmed = regionName?.trim() ?? '';
     final scopeKey = _deriveFloodScopeKey(trimmed);
@@ -348,7 +386,10 @@ class RadioService {
 
   // --- Internal ---
 
-  Future<void> _send(Uint8List data) async {
+  Future<void> _send(Uint8List data) =>
+      _withFloodLock(() => _sendUnlocked(data));
+
+  Future<void> _sendUnlocked(Uint8List data) async {
     Uint8List toSend;
     if (_transport.usesFraming) {
       // Serial/USB: send the full frame with direction+length header.

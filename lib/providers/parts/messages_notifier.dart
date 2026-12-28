@@ -403,28 +403,38 @@ class MessagesNotifier extends StateNotifier<List<ChatMessage>> {
     return false;
   }
 
-  // Per-channel FIFO buffer of unmatched GRP_TXT packet hashes from 0x88 frames.
-  // Populated when the hash doesn't match any outgoing message (i.e. it came
-  // from another station).  Consumed when the corresponding ChannelMessageResponse
-  // arrives so the incoming ChatMessage can be tagged with its packetHashHex.
-  final Map<int, List<String>> _pendingIncomingHashes = {};
+  // Per-channel FIFO buffer of unmatched GRP_TXT packet hashes (and inferred
+  // region) from 0x88 frames.
+  final Map<int, List<({String hashHex, String? region})>>
+      _pendingIncomingHashes = {};
 
-  /// Buffer [hashHex] as a pending incoming-message path for [channelIndex].
-  void queueIncomingHash(int channelIndex, String hashHex) {
-    final q = _pendingIncomingHashes[channelIndex] ?? <String>[];
+  /// Buffer [hashHex] and optional [region] as a pending incoming-message
+  /// path for [channelIndex].
+  void queueIncomingHash(int channelIndex, String hashHex, {String? region}) {
+    final q = _pendingIncomingHashes[channelIndex] ?? [];
+    // Ignore duplicate RF copies before sync so the next message keeps its own region.
+    if (q.any((e) => e.hashHex == hashHex)) return;
     if (q.length >= 16) q.removeAt(0); // prevent unbounded growth
-    _pendingIncomingHashes[channelIndex] = [...q, hashHex];
+    _pendingIncomingHashes[channelIndex] = [
+      ...q,
+      (hashHex: hashHex, region: region),
+    ];
+  }
+
+  /// Pop and return the oldest pending incoming metadata for [channelIndex],
+  /// or null if none is buffered.
+  ({String hashHex, String? region})? consumeIncomingMeta(int channelIndex) {
+    final q = _pendingIncomingHashes[channelIndex];
+    if (q == null || q.isEmpty) return null;
+    final meta = q.first;
+    _pendingIncomingHashes[channelIndex] = q.sublist(1);
+    return meta;
   }
 
   /// Pop and return the oldest pending incoming hash for [channelIndex],
   /// or null if none is buffered.
-  String? consumeIncomingHash(int channelIndex) {
-    final q = _pendingIncomingHashes[channelIndex];
-    if (q == null || q.isEmpty) return null;
-    final hash = q.first;
-    _pendingIncomingHashes[channelIndex] = q.sublist(1);
-    return hash;
-  }
+  String? consumeIncomingHash(int channelIndex) =>
+      consumeIncomingMeta(channelIndex)?.hashHex;
 
   /// Mark the most recent unconfirmed outgoing message as confirmed.
   /// Called when a [SendConfirmedPush] arrives from the radio.

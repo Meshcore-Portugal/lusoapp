@@ -6,6 +6,7 @@ import 'package:logger/logger.dart';
 import 'commands.dart';
 import 'companion_responses.dart';
 import 'models.dart';
+import 'region.dart';
 
 export 'companion_responses.dart';
 
@@ -158,14 +159,7 @@ class CompanionDecoder {
     final regionData = responseData.sublist(4);
     final raw = _decodeRadioString(regionData).replaceAll('\x00', '').trim();
     if (raw.isEmpty) return const [];
-    final regions =
-        raw
-            .split(',')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty && e != '*')
-            .toSet()
-            .toList();
-    regions.sort();
+    final regions = parseRegionNamesCsv(raw)..sort();
     return regions;
   }
 
