@@ -5,4 +5,5 @@ export 'kiss.dart';
 export 'meshcore_uri.dart';
 export 'models.dart';
 export 'packet_hash.dart';
+export 'region.dart';
 export 'trace_parser.dart';

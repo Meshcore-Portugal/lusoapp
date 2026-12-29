@@ -36,6 +36,7 @@ class MessageStore {
     isCliResponse: r.isCliResponse,
     failed: r.failed,
     retryCount: r.retryCount,
+    region: r.region,
   );
 
   static MessagesCompanion toCompanion(String convKey, ChatMessage m) =>
@@ -58,6 +59,7 @@ class MessageStore {
         isCliResponse: Value(m.isCliResponse),
         failed: Value(m.failed),
         retryCount: Value(m.retryCount),
+        region: Value(m.region),
       );
 
   /// Newest [limit] messages for [convKey], returned oldest-first for display.
@@ -99,6 +101,7 @@ class MessageStore {
               failed: Constant(m.failed),
               retryCount: Constant(m.retryCount),
               senderName: Constant(m.senderName),
+              region: Constant(m.region),
             ),
             target: [
               _db.messages.convKey,

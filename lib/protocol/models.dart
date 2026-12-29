@@ -338,6 +338,7 @@ class ChatMessage extends Equatable {
     packetHashHex: json['packetHashHex'] as String?,
     failed: json['failed'] as bool? ?? false,
     retryCount: json['retryCount'] as int? ?? 0,
+    region: json['region'] as String?,
   );
   const ChatMessage({
     required this.text,
@@ -357,6 +358,7 @@ class ChatMessage extends Equatable {
     this.isCliResponse = false,
     this.failed = false,
     this.retryCount = 0,
+    this.region,
   });
 
   final String text;
@@ -394,6 +396,9 @@ class ChatMessage extends Equatable {
   /// Number of retry attempts made for this message (passed as the `attempt` byte).
   final int retryCount;
 
+  /// Effective flood scope / region name, or `'unscoped'` when known.
+  final String? region;
+
   bool get isChannel => channelIndex != null;
   bool get isPrivate => channelIndex == null;
 
@@ -415,6 +420,7 @@ class ChatMessage extends Equatable {
     bool? isCliResponse,
     bool? failed,
     int? retryCount,
+    String? region,
   }) {
     return ChatMessage(
       text: text ?? this.text,
@@ -434,6 +440,7 @@ class ChatMessage extends Equatable {
       isCliResponse: isCliResponse ?? this.isCliResponse,
       failed: failed ?? this.failed,
       retryCount: retryCount ?? this.retryCount,
+      region: region ?? this.region,
     );
   }
 
@@ -454,6 +461,7 @@ class ChatMessage extends Equatable {
     'packetHashHex': packetHashHex,
     if (failed) 'failed': failed,
     if (retryCount > 0) 'retryCount': retryCount,
+    if (region != null) 'region': region,
   };
 
   @override
@@ -469,6 +477,7 @@ class ChatMessage extends Equatable {
     packetHashHex,
     failed,
     retryCount,
+    region,
   ];
 }
 

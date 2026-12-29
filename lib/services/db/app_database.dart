@@ -42,6 +42,9 @@ class Messages extends Table {
   BoolColumn get failed => boolean().withDefault(const Constant(false))();
   IntColumn get retryCount => integer().withDefault(const Constant(0))();
 
+  /// Effective flood scope / region name, or `'unscoped'` when known.
+  TextColumn get region => text().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {convKey, timestamp, isOutgoing, content},
@@ -122,7 +125,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -134,6 +137,10 @@ class AppDatabase extends _$AppDatabase {
       // SharedPreferences. Existing installs only need the new table.
       if (from < 2) {
         await m.createTable(appSettings);
+      }
+      // v3 added nullable `region` on `messages` for flood-scope attribution.
+      if (from < 3) {
+        await m.addColumn(messages, messages.region);
       }
     },
   );

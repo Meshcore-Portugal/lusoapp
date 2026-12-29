@@ -7,10 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../protocol/companion_decoder.dart';
 import '../../protocol/models.dart';
+import '../../protocol/region.dart';
 import '../../providers/radio_providers.dart';
 import '../../services/repeater_history_store.dart';
 import '../widgets/repeater/repeater_widgets.dart';
 import 'repeater_help_screen.dart';
+
+part 'parts/repeater_regions_card.dart';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -286,25 +289,29 @@ class _RepeaterScreenState extends ConsumerState<RepeaterScreen> {
     });
   }
 
-  Future<void> _sendCmd(String command, String label) async {
+  Future<String> _runCli(String command, String label) async {
     setState(() {
       _pendingCommand = true;
       _pendingLabel = label;
     });
-
     final response = await _awaitResponse(
       command,
       timeout: const Duration(seconds: 15),
       onTimeoutText: '(sem resposta do nó)',
     );
+    if (mounted) {
+      setState(() {
+        _pendingCommand = false;
+        _pendingLabel = null;
+        _pushHistory(command, response);
+      });
+    }
+    return response;
+  }
 
+  Future<void> _sendCmd(String command, String label) async {
+    final response = await _runCli(command, label);
     if (!mounted) return;
-    setState(() {
-      _pendingCommand = false;
-      _pendingLabel = null;
-      _pushHistory(command, response);
-    });
-
     if (command == 'start ota' &&
         response.toLowerCase().startsWith('ok - mac:')) {
       _showOtaDialog(response);
@@ -585,6 +592,8 @@ class _RepeaterScreenState extends ConsumerState<RepeaterScreen> {
               ),
             ),
           ),
+        const SizedBox(height: 16),
+        _RepeaterRegionsCard(busy: _pendingCommand, runCmd: _runCli),
       ],
     );
   }

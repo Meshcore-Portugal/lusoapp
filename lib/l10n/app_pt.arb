@@ -1103,5 +1103,59 @@
   "dataExportNoGps": "Sem contactos com coordenadas GPS",
   "dataExportFailed": "Falha na exportação",
   "appsDataExportTitle": "Exportar Dados",
-  "appsDataExportSubtitle": "Exporta contactos, mensagens e dados de mapa"
+  "appsDataExportSubtitle": "Exporta contactos, mensagens e dados de mapa",
+  "radioSettingsPathHashMode3": "3 bytes",
+  "regionsInvalidName": "Nome inválido (use A-Z, a-z, 0-9, \"-\", \"_\", máx. 30; sem $ nem *)",
+  "regionsAlreadyAdded": "Região já na lista",
+  "regionsPtPresets": "Predefinições PT",
+  "regionsPresetsAdded": "Adicionadas {count} predefinições PT",
+  "@regionsPresetsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "regionsPresetsAlreadyLoaded": "Todas as predefinições PT já carregadas",
+  "regionsAppDefault": "Região predefinida da app",
+  "regionsNone": "Nenhuma",
+  "regionsNoRegionUnscoped": "Sem região (unscoped)",
+  "regionsTooltip": "Região",
+  "regionsClearOverride": "Limpar escolha (usar predefinição)",
+  "regionsClearUsesRadioDefault": "Limpar (usa rádio: {name})",
+  "@regionsClearUsesRadioDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "regionsSourceDefault": "{name} (predefinição)",
+  "@regionsSourceDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "regionsSourceRadioDefault": "{name} (rádio)",
+  "@regionsSourceRadioDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "regionsLabel": "Região",
+  "regionsRepeaterTitle": "Regiões (fw 1.12+)",
+  "regionsLoad": "Carregar regiões",
+  "regionsHome": "Casa",
+  "regionsDefault": "Predefinição",
+  "regionsFloodOn": "Flood ON",
+  "regionsFloodOff": "Flood OFF",
+  "regionsSetHome": "Definir casa",
+  "regionsSetDefault": "Definir predefinição",
+  "regionsRemove": "Remover",
+  "regionsAddHint": "Adicionar região (ex: pt-lisboa)",
+  "regionsClearDefaultScope": "Limpar scope predefinido"
 }

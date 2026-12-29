@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../protocol/cayenne_lpp.dart';
 import '../protocol/protocol.dart';
+import 'region_provider.dart';
 import '../services/notification_service.dart';
 import '../services/plan333_service.dart';
 import '../services/radio_service.dart';

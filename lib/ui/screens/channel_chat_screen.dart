@@ -11,7 +11,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/l10n.dart';
 import '../../protocol/protocol.dart';
 import '../../providers/radio_providers.dart';
+import '../../providers/region_provider.dart';
 import '../widgets/canned_message_picker.dart';
+import '../widgets/channel_scope_button.dart';
 
 part 'parts/channel_message_bubble.dart';
 part 'parts/channel_paths_sheet.dart';
@@ -55,6 +57,7 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
   /// Key attached to the unread divider widget so we can ensureVisible on it.
   final _unreadDividerKey = GlobalKey();
   ChatMessage? _replyingTo;
+  bool _replyUseOriginalRegion = true;
   bool _atBottom = true;
 
   /// Unread count captured before marking channel read on open.
@@ -112,6 +115,7 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
     if (oldWidget.channelIndex == widget.channelIndex) return;
 
     _replyingTo = null;
+    _replyUseOriginalRegion = true;
     _textController.clear();
     _atBottom = true;
     _firstUnreadIndex = -1;
@@ -197,6 +201,35 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
     // The loopback echo carries this timestamp, allowing exact matching.
     final ts = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
+    final pk = ref.read(selfInfoProvider)?.publicKey;
+    final fw = ref.read(deviceInfoProvider)?.firmwareVersion ?? 0;
+    final replyRegion =
+        _replyUseOriginalRegion ? _replyingTo?.region : null;
+    final scopeOverride = scopeOverrideForRegion(replyRegion, fw);
+    final channelSecret =
+        ref
+            .read(channelsProvider)
+            .where((c) => c.index == widget.channelIndex)
+            .firstOrNull
+            ?.secret;
+    String? effectiveRegion;
+    if (scopeOverride != null) {
+      effectiveRegion = replyRegion;
+    } else if (pk != null && fw >= 8) {
+      final radioDef = ref.read(defaultFloodScopeNameProvider);
+      effectiveRegion =
+          ref
+              .read(regionProvider.notifier)
+              .effectiveScope(
+                radioId(pk),
+                widget.channelIndex,
+                radioDef,
+                firmwareVersion: fw,
+                secret: channelSecret,
+              )
+              .region;
+    }
+
     // Add outgoing message to state before sending so any immediate firmware
     // response can find it (same pattern as private chat).
     ref
@@ -207,13 +240,24 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
             timestamp: ts,
             isOutgoing: true,
             channelIndex: widget.channelIndex,
+            region: effectiveRegion,
           ),
         );
 
-    service.sendChannelMessage(widget.channelIndex, fullText, timestamp: ts);
+    service.sendChannelMessage(
+      widget.channelIndex,
+      fullText,
+      timestamp: ts,
+      scopeOverride: scopeOverride,
+    );
 
     _textController.clear();
-    if (_replyingTo != null) setState(() => _replyingTo = null);
+    if (_replyingTo != null) {
+      setState(() {
+        _replyingTo = null;
+        _replyUseOriginalRegion = true;
+      });
+    }
     _scrollToBottom();
   }
 
@@ -225,6 +269,30 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
     final payload = typed.isEmpty ? '!ping' : typed;
     final ts = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
+    final pk = ref.read(selfInfoProvider)?.publicKey;
+    final fw = ref.read(deviceInfoProvider)?.firmwareVersion ?? 0;
+    final channelSecret =
+        ref
+            .read(channelsProvider)
+            .where((c) => c.index == widget.channelIndex)
+            .firstOrNull
+            ?.secret;
+    String? effectiveRegion;
+    if (pk != null && fw >= 8) {
+      final radioDef = ref.read(defaultFloodScopeNameProvider);
+      effectiveRegion =
+          ref
+              .read(regionProvider.notifier)
+              .effectiveScope(
+                radioId(pk),
+                widget.channelIndex,
+                radioDef,
+                firmwareVersion: fw,
+                secret: channelSecret,
+              )
+              .region;
+    }
+
     ref
         .read(messagesProvider.notifier)
         .addOutgoing(
@@ -233,6 +301,7 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
             timestamp: ts,
             isOutgoing: true,
             channelIndex: widget.channelIndex,
+            region: effectiveRegion,
           ),
         );
 
@@ -373,6 +442,47 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
     final isMuted = ref.watch(
       mutedChannelsProvider.select((s) => s.contains(widget.channelIndex)),
     );
+    final pk = ref.watch(selfInfoProvider.select((s) => s?.publicKey));
+    final fw = ref.watch(deviceInfoProvider)?.firmwareVersion ?? 0;
+    ref.watch(regionProvider);
+    final radioDef = ref.watch(defaultFloodScopeNameProvider);
+    // Watch derived scope key so secret changes trigger a rebuild even when the
+    // channel name is unchanged (ChannelInfo.props omits secret).
+    if (pk != null) {
+      ref.watch(
+        channelsProvider.select(
+          (channels) => channelScopeKey(
+            radioId(pk),
+            widget.channelIndex,
+            channels
+                .where((c) => c.index == widget.channelIndex)
+                .firstOrNull
+                ?.secret,
+          ),
+        ),
+      );
+    }
+    final channelSecret =
+        ref
+            .read(channelsProvider)
+            .where((c) => c.index == widget.channelIndex)
+            .firstOrNull
+            ?.secret;
+    final scopeSubtitle =
+        (pk != null && fw >= 8)
+            ? formatEffectiveScope(
+              context,
+              ref
+                  .read(regionProvider.notifier)
+                  .effectiveScope(
+                    radioId(pk),
+                    widget.channelIndex,
+                    radioDef,
+                    firmwareVersion: fw,
+                    secret: channelSecret,
+                  ),
+            )
+            : null;
 
     return Column(
       children: [
@@ -386,11 +496,24 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
             children: [
               Icon(Icons.tag, color: theme.colorScheme.primary, size: 20),
               const SizedBox(width: 8),
-              Text(
-                channelName ?? 'Canal ${widget.channelIndex}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    channelName ?? 'Canal ${widget.channelIndex}',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  if (scopeSubtitle != null)
+                    Text(
+                      scopeSubtitle,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                ],
               ),
               if (isMuted)
                 Padding(
@@ -402,6 +525,7 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
                   ),
                 ),
               const Spacer(),
+              ChannelScopeButton(channelIndex: widget.channelIndex),
               Text(
                 '${channelMessages.length} mensagens',
                 style: theme.textTheme.bodySmall,
@@ -556,7 +680,10 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
                           onReply:
                               msg.isOutgoing
                                   ? null
-                                  : () => setState(() => _replyingTo = msg),
+                                  : () => setState(() {
+                                    _replyingTo = msg;
+                                    _replyUseOriginalRegion = true;
+                                  }),
                         );
                       },
                     ),
@@ -660,9 +787,17 @@ class _ChannelChatScreenState extends ConsumerState<ChannelChatScreen> {
             onSend: _sendMessage,
             hintText: context.l10n.chatInputHint,
             replyTo: _replyingTo,
+            replyUseOriginalRegion: _replyUseOriginalRegion,
+            onToggleReplyRegion:
+                () => setState(
+                  () => _replyUseOriginalRegion = !_replyUseOriginalRegion,
+                ),
             onCancelReply:
                 _replyingTo != null
-                    ? () => setState(() => _replyingTo = null)
+                    ? () => setState(() {
+                      _replyingTo = null;
+                      _replyUseOriginalRegion = true;
+                    })
                     : null,
             participants: {
               for (final m in channelMessages.where((m) => !m.isOutgoing))
@@ -1112,6 +1247,8 @@ class _ChatInputBar extends StatefulWidget {
     this.hintText = 'Escreva uma mensagem...',
     this.replyTo,
     this.onCancelReply,
+    this.replyUseOriginalRegion = true,
+    this.onToggleReplyRegion,
     this.participants = const {},
   });
 
@@ -1120,6 +1257,8 @@ class _ChatInputBar extends StatefulWidget {
   final String hintText;
   final ChatMessage? replyTo;
   final VoidCallback? onCancelReply;
+  final bool replyUseOriginalRegion;
+  final VoidCallback? onToggleReplyRegion;
   final Set<String> participants;
 
   @override
@@ -1253,6 +1392,8 @@ class _ChatInputBarState extends State<_ChatInputBar> {
                       message: widget.replyTo!,
                       onCancel: widget.onCancelReply!,
                       theme: theme,
+                      useOriginalRegion: widget.replyUseOriginalRegion,
+                      onToggleRegion: widget.onToggleReplyRegion,
                     ),
                   Row(
                     children: [
@@ -1394,10 +1535,14 @@ class _ReplyStrip extends StatelessWidget {
     required this.message,
     required this.onCancel,
     required this.theme,
+    this.useOriginalRegion = true,
+    this.onToggleRegion,
   });
   final ChatMessage message;
   final VoidCallback onCancel;
   final ThemeData theme;
+  final bool useOriginalRegion;
+  final VoidCallback? onToggleRegion;
 
   @override
   Widget build(BuildContext context) {
@@ -1442,6 +1587,62 @@ class _ReplyStrip extends StatelessWidget {
               ],
             ),
           ),
+          if (message.region != null &&
+              message.region!.isNotEmpty &&
+              onToggleRegion != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onToggleRegion,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color:
+                        useOriginalRegion
+                            ? theme.colorScheme.primary.withAlpha(32)
+                            : theme.colorScheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color:
+                          useOriginalRegion
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.outlineVariant,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.public,
+                        size: 12,
+                        color:
+                            useOriginalRegion
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        message.region!,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color:
+                              useOriginalRegion
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                          decoration:
+                              useOriginalRegion
+                                  ? null
+                                  : TextDecoration.lineThrough,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.close, size: 16),
             onPressed: onCancel,

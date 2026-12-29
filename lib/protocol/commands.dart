@@ -55,6 +55,7 @@ const int cmdSetOtherParams =
     0x26; // 38 — manual_add_contacts, telemetry_mode, adv_loc_policy, multi_acks
 const int cmdSendBinaryReq = 0x32;
 const int cmdSendPathDiscoveryReq = 0x34;
+const int cmdSetFloodScopeKey = 0x36; // 54 — [cmd,0,key16] | [cmd,0] clear | [cmd,1] unscoped
 const int cmdSendControlData = 0x37;
 const int cmdGetStats = 0x38;
 const int cmdSendAnonReq = 0x39;

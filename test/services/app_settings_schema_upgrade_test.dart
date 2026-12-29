@@ -41,6 +41,7 @@ void main() {
 
     final raw = sqlite3.open(file.path);
     raw.execute('DROP TABLE app_settings');
+    raw.execute('ALTER TABLE messages DROP COLUMN region');
     raw.execute('PRAGMA user_version = 1');
     raw.dispose();
   }

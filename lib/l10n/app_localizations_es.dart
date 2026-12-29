@@ -2906,4 +2906,92 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get appsDataExportSubtitle =>
       'Exporta contactos, mensajes y datos de mapa';
+
+  @override
+  String get radioSettingsPathHashMode3 => '3 bytes';
+
+  @override
+  String get regionsInvalidName =>
+      'Nombre inválido (usa A-Z, a-z, 0-9, \"-\", \"_\", máx. 30; sin \$ ni *)';
+
+  @override
+  String get regionsAlreadyAdded => 'La región ya está en la lista';
+
+  @override
+  String get regionsPtPresets => 'Preajustes PT';
+
+  @override
+  String regionsPresetsAdded(int count) {
+    return 'Añadidos $count preajustes PT';
+  }
+
+  @override
+  String get regionsPresetsAlreadyLoaded =>
+      'Todos los preajustes PT ya están cargados';
+
+  @override
+  String get regionsAppDefault => 'Región predeterminada de la app';
+
+  @override
+  String get regionsNone => 'Ninguna';
+
+  @override
+  String get regionsNoRegionUnscoped => 'Sin región (unscoped)';
+
+  @override
+  String get regionsTooltip => 'Región';
+
+  @override
+  String get regionsClearOverride => 'Quitar opción (usar predeterminada)';
+
+  @override
+  String regionsClearUsesRadioDefault(String name) {
+    return 'Quitar (usa radio: $name)';
+  }
+
+  @override
+  String regionsSourceDefault(String name) {
+    return '$name (predeterminada)';
+  }
+
+  @override
+  String regionsSourceRadioDefault(String name) {
+    return '$name (radio)';
+  }
+
+  @override
+  String get regionsLabel => 'Región';
+
+  @override
+  String get regionsRepeaterTitle => 'Regiones (fw 1.12+)';
+
+  @override
+  String get regionsLoad => 'Cargar regiones';
+
+  @override
+  String get regionsHome => 'Casa';
+
+  @override
+  String get regionsDefault => 'Predeterminada';
+
+  @override
+  String get regionsFloodOn => 'Flood ON';
+
+  @override
+  String get regionsFloodOff => 'Flood OFF';
+
+  @override
+  String get regionsSetHome => 'Fijar casa';
+
+  @override
+  String get regionsSetDefault => 'Fijar predeterminada';
+
+  @override
+  String get regionsRemove => 'Eliminar';
+
+  @override
+  String get regionsAddHint => 'Añadir región (ej: pt-lisboa)';
+
+  @override
+  String get regionsClearDefaultScope => 'Limpiar scope predeterminado';
 }
