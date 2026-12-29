@@ -24,16 +24,28 @@ subprojects {
 // and Kotlin must be raised together or AGP fails its jvm-target consistency
 // check.
 //
+// Also reuse :app's installed NDK so native plugins like flutter_libserialport
+// do not trigger a duplicate AGP-default NDK download.
+//
 // This must be declared before the evaluationDependsOn(":app") block below:
 // that block evaluates :app eagerly, and afterEvaluate cannot be registered on
 // an already-evaluated project.
 subprojects {
     afterEvaluate {
-        (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)
-            ?.compileOptions {
-                sourceCompatibility = JavaVersion.VERSION_17
-                targetCompatibility = JavaVersion.VERSION_17
+        val androidExt = extensions.findByName("android")
+            as? com.android.build.gradle.BaseExtension
+        androidExt?.compileOptions {
+            sourceCompatibility = JavaVersion.VERSION_17
+            targetCompatibility = JavaVersion.VERSION_17
+        }
+        if (name != "app" && androidExt != null) {
+            val appNdk = (rootProject.project(":app")
+                .extensions.findByName("android") as? com.android.build.gradle.BaseExtension)
+                ?.ndkVersion
+            if (!appNdk.isNullOrBlank()) {
+                androidExt.ndkVersion = appNdk
             }
+        }
         tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>()
             .configureEach {
                 compilerOptions.jvmTarget.set(
