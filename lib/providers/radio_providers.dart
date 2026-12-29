@@ -189,6 +189,7 @@ class ContactsNotifier extends StateNotifier<List<Contact>> {
               longitude: out.longitude,
               lastModified: out.lastModified,
               customName: out.customName,
+              outPath: out.outPath,
             );
           }
           return out;
@@ -280,6 +281,7 @@ class ContactsNotifier extends StateNotifier<List<Contact>> {
       longitude: longitude,
       lastModified: now,
       customName: existing.customName,
+      outPath: existing.outPath,
     );
     state = next;
     _rebuildIndex(next);
@@ -359,6 +361,7 @@ class ContactsNotifier extends StateNotifier<List<Contact>> {
       longitude: existing.longitude,
       lastModified: now,
       customName: existing.customName,
+      outPath: existing.outPath,
     );
     state = next;
     _rebuildIndex(next);
@@ -390,6 +393,7 @@ class ContactsNotifier extends StateNotifier<List<Contact>> {
         // Without this, _bestTs prefers the old lastModified and "Visto" never changes.
         lastModified: now,
         customName: existing.customName,
+        outPath: existing.outPath,
       );
     } else {
       // Don't create a nameless contact — an advert without a name is a
