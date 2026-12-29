@@ -402,7 +402,7 @@ class ContactsNotifier extends StateNotifier<List<Contact>> {
           publicKey: publicKey,
           type: type,
           flags: 0,
-          pathLen: 0,
+          pathLen: 0xFF,
           name: name,
           lastAdvertTimestamp: now,
         ),
