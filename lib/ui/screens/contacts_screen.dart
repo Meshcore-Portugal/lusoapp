@@ -1774,7 +1774,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
       publicKey: pubKey,
       type: _contactType,
       flags: 0,
-      pathLen: 0,
+      pathLen: 0xFF,
       name: _nameCtrl.text.trim(),
       lastAdvertTimestamp: 0,
     );
